@@ -42,7 +42,22 @@ jobs:
       - name: Build (ad-hoc signed)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --mac --arm64 --x64 --publish never -c.mac.identity=-
+        run: |
+          set -o pipefail
+          npx electron-builder --mac --arm64 --x64 --publish never \
+            -c.mac.identity=- -c.npmRebuild=false 2>&1 | tee build.log
+
+      # Los logs piden iniciar sesión en GitHub; el resumen de la ejecución no.
+      # Si falla, el final del log de compilación se publica en el resumen.
+      - name: Show build error
+        if: failure()
+        run: |
+          {
+            echo '### Build log (last 80 lines)'
+            echo '```'
+            tail -n 80 build.log 2>/dev/null || echo 'no build.log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
